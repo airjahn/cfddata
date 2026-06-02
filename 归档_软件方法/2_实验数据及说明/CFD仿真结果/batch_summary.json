@@ -1,0 +1,54 @@
+{
+  "timestamp": "2026-03-20T02:17:30.479919",
+  "condition": {
+    "aoa_deg": 8.0,
+    "re": 3000000.0,
+    "ma": 0.5,
+    "solver": "simpleFoam"
+  },
+  "results": [
+    {
+      "airfoil": "sg6043",
+      "condition_id": "aoa8.0_re3.0e6_ma0.5",
+      "condition": {
+        "aoa_deg": 8.0,
+        "re": 3000000.0,
+        "ma": 0.5
+      },
+      "status": "completed",
+      "message": "Simulation completed successfully",
+      "cp_min": -2.9726815555555546,
+      "cp_max": 0.9891637333333331,
+      "n_points": 411,
+      "time_sec": 11.7
+    }
+  ],
+  "by_airfoil": {
+    "sg6043": [
+      {
+        "airfoil": "sg6043",
+        "condition_id": "aoa8.0_re3.0e6_ma0.5",
+        "condition": {
+          "aoa_deg": 8.0,
+          "re": 3000000.0,
+          "ma": 0.5
+        },
+        "status": "completed",
+        "message": "Simulation completed successfully",
+        "cp_min": -2.9726815555555546,
+        "cp_max": 0.9891637333333331,
+        "n_points": 411,
+        "time_sec": 11.7
+      }
+    ]
+  },
+  "summary": {
+    "total": 1,
+    "completed": 1,
+    "failed": 0,
+    "timeout": 0,
+    "airfoils": [
+      "sg6043"
+    ]
+  }
+}

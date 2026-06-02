@@ -1,0 +1,48 @@
+# Large simulation data
+runs/
+results/cfd/
+results/cfd.zip
+results/_archive/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.eggs/
+*.egg-info/
+
+# Model files (large)
+models/*.pkl
+models/*.pt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp files
+*.log
+*.fls
+*.aux
+*.fdb_latexmk
+texput.*
+
+# PPT and external docs
+*.pptx
+*.doc
+*.pdf
+
+# hithesis build artifacts
+hithesis/thesis/*.aux
+hithesis/thesis/*.log
+hithesis/thesis/*.toc
+hithesis/thesis/*.bbl
+hithesis/thesis/*.blg
+hithesis/thesis/*.out
+hithesis/thesis/*.synctex.gz
+
+# Batch logs
+batch_simulation_log.txt
+
+# Screenshots and edited images
+Screenshot*.png
+*_edited.png

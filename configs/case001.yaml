@@ -1,0 +1,13 @@
+case:
+  case_id: case001
+  airfoil: naca4412
+  aoa_deg: 4.0
+  re: 3000000
+  ma: 0.15
+  solver: simpleFoam
+
+simulation:
+  run_root: runs
+
+output:
+  save_dir: results/case001

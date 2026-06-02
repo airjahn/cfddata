@@ -1,0 +1,17 @@
+# Batch simulation template
+# Used by scripts/batch_simulate.py
+# Placeholders: {airfoil_name} will be replaced at runtime
+
+case:
+  case_id: "batch_{airfoil_name}"
+  airfoil: "{airfoil_name}"
+  aoa_deg: 3.86          # Angle of attack (degrees)
+  re: 3000000            # Reynolds number (3M)
+  ma: 0.5                # Mach number (metadata only)
+  solver: simpleFoam     # OpenFOAM solver
+
+simulation:
+  run_root: runs         # Cases generated here
+
+output:
+  save_dir: "results/batch_{airfoil_name}"

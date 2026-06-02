@@ -1,0 +1,2661 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>翼型压力场重构平台</title>
+  <style>
+    :root {
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --ink: #1a202c;
+      --muted: #718096;
+      --accent: #3182ce;
+      --accent-dark: #2c5282;
+      --success: #38a169;
+      --warning: #d69e2e;
+      --error: #e53e3e;
+      --border: #e2e8f0;
+      --font-cn: "Microsoft YaHei", "微软雅黑", sans-serif;
+      --font-en: "Arial", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-cn);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    /* Technical terms / numbers use Arial */
+    .tech, code, pre, .stat-box .value, input, select { font-family: var(--font-en); }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      font-size: 26px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    header p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Main Navigation Tabs */
+    .main-nav {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 20px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .main-nav button {
+      flex: 1;
+      padding: 12px 16px;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 8px;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+    .main-nav button:hover {
+      background: #f7fafc;
+    }
+    .main-nav button.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    /* Page panels */
+    .page-panel {
+      display: none;
+    }
+    .page-panel.active {
+      display: block;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .card h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 5px;
+      color: var(--ink);
+    }
+    .form-group small {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .btn {
+      display: inline-block;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      width: 100%;
+    }
+    .btn-primary:hover {
+      background: var(--accent-dark);
+    }
+    .btn-primary:disabled {
+      background: var(--muted);
+      cursor: not-allowed;
+    }
+    .status-bar {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .status-idle { background: #edf2f7; color: var(--muted); }
+    .status-running { background: #ebf8ff; color: #2b6cb0; }
+    .status-success { background: #f0fff4; color: #276749; }
+    .status-error { background: #fff5f5; color: #c53030; }
+    .progress-bar {
+      height: 4px;
+      background: #e2e8f0;
+      border-radius: 2px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .progress-bar .fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.3s;
+    }
+    .results-section {
+      display: none;
+    }
+    .results-section.visible {
+      display: block;
+    }
+    .result-images {
+      display: grid;
+      gap: 12px;
+    }
+    .result-images img {
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: #f7fafc;
+      padding: 10px;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .stat-box .value {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .stat-box .label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .download-link {
+      display: inline-block;
+      margin-top: 10px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .download-link:hover {
+      text-decoration: underline;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .tab {
+      padding: 6px 14px;
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 5px;
+      color: var(--muted);
+    }
+    .tab.active {
+      background: var(--accent);
+      color: white;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Sub-navigation tabs */
+    .sub-nav button {
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 6px;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+    .sub-nav button:hover {
+      background: #f7fafc;
+    }
+    .sub-nav button.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    .sim-subpage { display: none; }
+    .sim-subpage.active { display: block; }
+
+    /* Condition list for browsing */
+    .condition-list {
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .condition-item-card {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .condition-item-card:last-child {
+      border-bottom: none;
+    }
+    .condition-item-card:hover {
+      background: #f7fafc;
+    }
+    .condition-item-card.selected {
+      background: #ebf8ff;
+      border-left: 3px solid var(--accent);
+    }
+    .condition-item-card .cond-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .condition-item-card .cond-stats {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .condition-item-card .cond-stats span {
+      margin-right: 12px;
+    }
+
+    /* Condition display panel */
+    .condition-panel {
+      background: #f7fafc;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .condition-panel h3 {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: var(--ink);
+    }
+    .condition-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .condition-item:last-child {
+      border-bottom: none;
+    }
+    .condition-item .key {
+      color: var(--muted);
+    }
+    .condition-item .val {
+      font-weight: 500;
+    }
+
+    /* DA subpage styles */
+    .da-subpage { display: none; }
+    .da-subpage.active { display: block; }
+
+    /* Observation subpage styles */
+    .obs-subpage { display: none; }
+    .obs-subpage.active { display: block; }
+    .obs-upload-area {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      margin: 12px 0;
+      background: #f7fafc;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .obs-upload-area:hover { border-color: var(--accent); }
+    .obs-upload-area.dragover { border-color: var(--accent); background: #ebf4ff; }
+    .obs-list { max-height: 350px; overflow-y: auto; }
+    .obs-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-bottom: 1px solid var(--border);
+      cursor: pointer; transition: background 0.15s;
+    }
+    .obs-item:hover { background: #f7fafc; }
+    .obs-item.active { background: #ebf8ff; border-left: 3px solid var(--accent); }
+    .obs-item .obs-info { flex: 1; }
+    .obs-item .obs-info .obs-title { font-weight: 500; font-size: 13px; }
+    .obs-item .obs-info .obs-meta { font-size: 11px; color: var(--muted); }
+    .obs-item .obs-delete { color: var(--error); cursor: pointer; font-size: 12px; padding: 4px 8px; }
+    .obs-item .obs-delete:hover { background: #fed7d7; border-radius: 4px; }
+    .ws-status { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+    .ws-status.connected { background: var(--success); }
+    .ws-status.disconnected { background: var(--error); }
+    .realtime-log { max-height: 200px; overflow-y: auto; font-size: 12px; font-family: monospace;
+      background: #1a202c; color: #68d391; padding: 10px; border-radius: 6px; }
+
+    /* Condition grid (4 columns) */
+    .condition-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .condition-grid .condition-item {
+      display: flex;
+      flex-direction: column;
+      border-bottom: none;
+      padding: 0;
+    }
+    .condition-grid .condition-item .key {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .condition-grid .condition-item .val {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Slider row */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+      padding: 0;
+      height: 6px;
+      -webkit-appearance: none;
+      background: #e2e8f0;
+      border-radius: 3px;
+      border: none;
+    }
+    .slider-row input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .slider-row span {
+      min-width: 45px;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    /* DA stats grid (6 boxes in 2 rows) */
+    .da-stats-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    /* Highlighted stat box */
+    .stat-box.highlight {
+      background: var(--accent);
+      color: white;
+    }
+    .stat-box.highlight .value {
+      color: white;
+    }
+    .stat-box.highlight .label {
+      color: rgba(255,255,255,0.8);
+    }
+
+    /* Select disabled option */
+    select option:disabled {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    /* Model comparison table */
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      font-size: 13px;
+    }
+    .compare-table th, .compare-table td {
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .compare-table th {
+      background: #f7fafc;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .compare-table tr:hover {
+      background: #f8fafc;
+    }
+    .compare-stats {
+      margin-top: 15px;
+    }
+    .btn-secondary {
+      background: var(--text);
+      color: white;
+    }
+    .btn-secondary:hover {
+      background: #2d3748;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>翼型压力场重构平台</h1>
+      <p>CFD 仿真 · 实验数据 · 物理模型 · 数据同化</p>
+    </header>
+
+    <!-- Main Navigation -->
+    <div class="main-nav">
+      <button class="active" onclick="showPage('simulation')">CFD 仿真</button>
+      <button onclick="showPage('realdata')">实验数据</button>
+      <button onclick="showPage('model')">物理模型</button>
+      <button onclick="showPage('assimilation')">数据同化</button>
+    </div>
+
+    <!-- ==================== PAGE: Simulation ==================== -->
+    <div id="page-simulation" class="page-panel active">
+      <!-- Sub-tabs for Simulation page -->
+      <div class="sub-nav" style="display:flex; gap:4px; margin-bottom:16px;">
+        <button class="sub-tab active" onclick="showSimSubPage('run')">运行仿真</button>
+        <button class="sub-tab" onclick="showSimSubPage('browse')">浏览结果</button>
+      </div>
+
+      <!-- Sub-page: Run Simulation -->
+      <div id="sim-subpage-run" class="sim-subpage active">
+        <div class="grid">
+          <!-- Left: Form -->
+          <div class="card">
+            <h2>仿真参数</h2>
+
+            <div class="form-group">
+              <label for="sim-airfoil">翼型</label>
+              <select id="sim-airfoil">
+                <option value="">加载中...</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="sim-aoa">攻角 (deg)</label>
+              <input type="number" id="sim-aoa" value="3.86" step="0.5" min="-10" max="20" />
+              <small>典型范围: -5 到 15</small>
+            </div>
+
+            <div class="form-group">
+              <label for="sim-re">Reynolds 数</label>
+              <input type="number" id="sim-re" value="3000000" step="100000" min="100000" max="10000000" />
+              <small>e.g., 3e6 for typical wind tunnel</small>
+            </div>
+
+            <div class="form-group">
+              <label for="sim-ma">Mach 数</label>
+              <input type="number" id="sim-ma" value="0.5" step="0.01" min="0.01" max="0.8" />
+              <small>Incompressible flow (Ma &lt; 0.3)</small>
+            </div>
+
+            <button class="btn btn-primary" id="sim-runBtn" onclick="runSimulation()">
+              运行仿真
+            </button>
+
+            <div id="sim-statusBar" class="status-bar status-idle">
+              Ready to run simulation
+            </div>
+            <div class="progress-bar" id="sim-progressBar" style="display:none;">
+              <div class="fill" id="sim-progressFill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Right: Results -->
+          <div class="card">
+            <h2>Results</h2>
+
+            <div id="sim-resultsPlaceholder" style="color: var(--muted); text-align: center; padding: 50px 20px;">
+              Run a simulation to see results here
+            </div>
+
+            <div id="sim-resultsSection" class="results-section">
+              <div class="condition-panel" id="sim-conditionPanel">
+                <h3>仿真条件</h3>
+                <div id="sim-conditionInfo"></div>
+              </div>
+
+              <div class="result-stats" id="sim-resultStats"></div>
+
+              <div class="tabs">
+                <button class="tab active" onclick="showSimTab('cp')">Cp 分布</button>
+                <button class="tab" onclick="showSimTab('field')">压力场</button>
+              </div>
+
+              <div id="sim-tab-cp" class="tab-content active">
+                <div class="result-images">
+                  <img id="sim-cpImage" src="" alt="Cp Distribution" />
+                </div>
+              </div>
+
+              <div id="sim-tab-field" class="tab-content">
+                <div class="result-images">
+                  <img id="sim-fieldImage" src="" alt="Pressure Field" />
+                </div>
+              </div>
+
+              <a class="download-link" id="sim-downloadLink" href="#" download>
+                下载 Cp 数据 (CSV)
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-page: Browse Results -->
+      <div id="sim-subpage-browse" class="sim-subpage" style="display:none;">
+        <div class="grid">
+          <!-- Left: Airfoil & Condition Browser -->
+          <div class="card">
+            <h2>仿真数据库</h2>
+
+            <div class="form-group">
+              <label for="browse-airfoil">选择翼型</label>
+              <select id="browse-airfoil" onchange="loadAirfoilConditions()">
+                <option value="">-- 选择翼型 --</option>
+              </select>
+            </div>
+
+            <div id="browse-conditions-container" style="display:none;">
+              <label style="font-size:13px; font-weight:500; margin-bottom:8px; display:block;">Available Conditions</label>
+              <div id="browse-conditions-list" class="condition-list"></div>
+            </div>
+
+            <div id="browse-statusBar" class="status-bar status-idle">
+              Select an airfoil to view simulations
+            </div>
+          </div>
+
+          <!-- Right: Results Preview -->
+          <div class="card">
+            <h2>Results Preview</h2>
+
+            <div id="browse-resultsPlaceholder" style="color: var(--muted); text-align: center; padding: 50px 20px;">
+              Select a simulation to preview
+            </div>
+
+            <div id="browse-resultsSection" class="results-section">
+              <div class="condition-panel" id="browse-conditionPanel">
+                <h3>工况详情</h3>
+                <div id="browse-conditionInfo"></div>
+              </div>
+
+              <div class="result-stats" id="browse-resultStats"></div>
+
+              <div class="tabs">
+                <button class="tab active" onclick="showBrowseTab('cp')">Cp 分布</button>
+                <button class="tab" onclick="showBrowseTab('field')">压力场</button>
+              </div>
+
+              <div id="browse-tab-cp" class="tab-content active">
+                <div class="result-images">
+                  <img id="browse-cpImage" src="" alt="Cp Distribution" />
+                </div>
+              </div>
+
+              <div id="browse-tab-field" class="tab-content">
+                <div class="result-images">
+                  <img id="browse-fieldImage" src="" alt="Pressure Field" />
+                </div>
+              </div>
+
+              <a class="download-link" id="browse-downloadLink" href="#" download>
+                下载 Cp 数据 (CSV)
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE: Real Data ==================== -->
+    <div id="page-realdata" class="page-panel">
+
+      <!-- Sub-navigation -->
+      <div class="sub-nav" style="display:flex; gap:4px; margin-bottom:16px;">
+        <button class="active" onclick="showObsSubpage('experiment')">实验数据</button>
+        <button onclick="showObsSubpage('upload')">上传观测</button>
+        <button onclick="showObsSubpage('browse')">浏览观测</button>
+        <button onclick="showObsSubpage('realtime')">实时监控</button>
+      </div>
+
+      <!-- Sub-page 1: Experimental Data (original) -->
+      <div id="obs-subpage-experiment" class="obs-subpage active">
+        <div class="grid">
+          <div class="card">
+            <h2>实验数据选择</h2>
+            <div class="form-group">
+              <label for="real-airfoil">翼型</label>
+              <select id="real-airfoil" onchange="loadRealData()">
+                <option value="">-- 选择翼型 --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="real-case">测试工况</label>
+              <select id="real-case" onchange="showRealCase()">
+                <option value="">-- 选择测试工况 --</option>
+              </select>
+            </div>
+            <div class="condition-panel" id="real-conditions" style="display:none;">
+              <h3>实验条件</h3>
+              <div id="real-condition-list"></div>
+            </div>
+            <div id="real-statusBar" class="status-bar status-idle">请选择翼型和测试工况</div>
+          </div>
+          <div class="card">
+            <h2>实验结果</h2>
+            <div id="real-resultsPlaceholder" style="color:var(--muted);text-align:center;padding:50px 20px;">选择翼型和工况以查看数据</div>
+            <div id="real-resultsSection" class="results-section">
+              <div class="result-stats" id="real-resultStats"></div>
+              <div class="tabs">
+                <button class="tab active" onclick="showRealTab('cp')">Cp 分布</button>
+                <button class="tab" onclick="showRealTab('raw')">原始数据</button>
+              </div>
+              <div id="real-tab-cp" class="tab-content active">
+                <div class="result-images"><img id="real-cpImage" src="" alt="Experimental Cp" /></div>
+              </div>
+              <div id="real-tab-raw" class="tab-content">
+                <pre id="real-rawData" style="background:#f7fafc;padding:12px;border-radius:6px;font-size:12px;max-height:400px;overflow:auto;"></pre>
+              </div>
+              <a class="download-link" id="real-downloadLink" href="#" download>下载实验数据 (CSV)</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-page 2: Upload Observations -->
+      <div id="obs-subpage-upload" class="obs-subpage">
+        <div class="grid">
+          <div class="card">
+            <h2>上传观测数据</h2>
+            <div class="form-group">
+              <label for="obs-upload-airfoil">翼型</label>
+              <select id="obs-upload-airfoil"><option value="">加载中...</option></select>
+            </div>
+            <div class="form-group">
+              <label for="obs-upload-aoa">攻角 (deg)</label>
+              <input type="number" id="obs-upload-aoa" value="4.0" step="0.5" />
+            </div>
+            <div class="form-group">
+              <label for="obs-upload-source">数据来源</label>
+              <select id="obs-upload-source">
+                <option value="wind_tunnel">风洞</option>
+                <option value="flight_test">飞行试验</option>
+                <option value="sensor_array">传感器阵列</option>
+                <option value="other">其他</option>
+              </select>
+            </div>
+
+            <div class="obs-upload-area" id="obs-dropzone"
+                 ondragover="event.preventDefault(); this.classList.add('dragover')"
+                 ondragleave="this.classList.remove('dragover')"
+                 ondrop="handleObsDrop(event)"
+                 onclick="document.getElementById('obs-file-input').click()">
+              <p style="font-size:14px; margin-bottom:8px;">拖拽 CSV 文件到此处或点击选择</p>
+              <p style="font-size:12px; color:var(--muted);">格式: x,cp (每行一个传感器)</p>
+              <input type="file" id="obs-file-input" accept=".csv,.txt" style="display:none" onchange="handleObsFile(event)" />
+            </div>
+
+            <div class="form-group">
+              <label>或粘贴 CSV 数据:</label>
+              <textarea id="obs-paste-data" rows="6" style="width:100%;font-family:monospace;font-size:12px;padding:8px;border:1px solid var(--border);border-radius:6px;" placeholder="x,cp&#10;0.05,-0.8&#10;0.1,-1.2&#10;0.2,-0.9&#10;..."></textarea>
+            </div>
+
+            <button class="action-btn" onclick="uploadObservation()" style="width:100%;padding:12px;font-size:14px;">上传观测</button>
+            <div id="obs-upload-status" class="status-bar status-idle" style="margin-top:12px;">准备上传</div>
+          </div>
+
+          <div class="card">
+            <h2>上传预览</h2>
+            <div id="obs-upload-preview" style="color:var(--muted);text-align:center;padding:50px 20px;">上传数据后显示预览</div>
+            <div id="obs-upload-plot"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-page 3: Browse Observations -->
+      <div id="obs-subpage-browse" class="obs-subpage">
+        <div class="grid">
+          <div class="card">
+            <h2>观测记录</h2>
+            <div class="form-group">
+              <label for="obs-browse-airfoil">按翼型筛选</label>
+              <select id="obs-browse-airfoil" onchange="loadObsByAirfoil()">
+                <option value="">-- 全部翼型 --</option>
+              </select>
+            </div>
+            <button class="action-btn" onclick="loadAllObs()" style="width:100%;margin-bottom:12px;">刷新列表</button>
+            <div class="obs-list" id="obs-list-container">
+              <div style="color:var(--muted);text-align:center;padding:30px;">点击刷新加载观测数据</div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>观测详情</h2>
+            <div id="obs-detail-placeholder" style="color:var(--muted);text-align:center;padding:50px 20px;">选择一条观测记录查看</div>
+            <div id="obs-detail-section" style="display:none;">
+              <div class="result-stats" id="obs-detail-stats"></div>
+              <div id="obs-detail-plot"></div>
+              <pre id="obs-detail-raw" style="background:#f7fafc;padding:12px;border-radius:6px;font-size:12px;max-height:200px;overflow:auto;margin-top:12px;"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-page 4: Real-time Monitor -->
+      <div id="obs-subpage-realtime" class="obs-subpage">
+        <div class="grid">
+          <div class="card">
+            <h2>实时传感器连接</h2>
+            <div class="form-group">
+              <label>WebSocket 状态</label>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="ws-status disconnected" id="ws-indicator"></span>
+                <span id="ws-status-text">未连接</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin:12px 0;">
+              <button class="action-btn" onclick="connectObsWS()" id="ws-connect-btn" style="flex:1;">连接</button>
+              <button class="action-btn" onclick="disconnectObsWS()" id="ws-disconnect-btn" style="flex:1;background:var(--error);" disabled>断开</button>
+            </div>
+            <div class="form-group">
+              <label>事件日志</label>
+              <div class="realtime-log" id="ws-log">等待连接...</div>
+            </div>
+            <div class="result-stats" id="ws-stats" style="margin-top:12px;">
+              <div class="stat-box"><div class="value" id="ws-stat-count">0</div><div class="label">已接收</div></div>
+              <div class="stat-box"><div class="value" id="ws-stat-last">--</div><div class="label">最近翼型</div></div>
+              <div class="stat-box"><div class="value" id="ws-stat-points">0</div><div class="label">总点数</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>实时 Cp 分布</h2>
+            <div id="ws-live-plot" style="text-align:center;padding:50px 20px;color:var(--muted);">连接并接收数据后显示实时曲线</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ==================== PAGE: Physical Model ==================== -->
+    <div id="page-model" class="page-panel">
+      <div class="grid">
+        <!-- Left: Form -->
+        <div class="card">
+          <h2>模型预测参数</h2>
+
+          <div class="form-group">
+            <label for="model-airfoil">翼型</label>
+            <select id="model-airfoil">
+              <option value="">加载中...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="model-type">模型类型</label>
+            <select id="model-type">
+              <option value="deeponet">DeepONet (R²=0.99)</option>
+              <option value="pgnnfoil">PGNNfoil (Ma=0.75, GNN)</option>
+              <option value="panel">Panel Method</option>
+              <option value="xfoil">XFOIL</option>
+              <option value="neural">Neural Network (sklearn)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="model-aoa">攻角 (deg)</label>
+            <input type="number" id="model-aoa" value="4.0" step="0.5" min="-10" max="20" />
+          </div>
+
+          <div class="form-group">
+            <label for="model-re">Reynolds 数</label>
+            <input type="number" id="model-re" value="3000000" step="100000" min="100000" max="10000000" />
+          </div>
+
+          <!-- PGNNfoil-specific parameters -->
+          <div id="pgnnfoil-params" style="display:none; background:#f0f8ff; padding:12px; border-radius:6px; margin:10px 0;">
+            <h3 style="font-size:13px; margin-bottom:8px;">PGNNfoil 设置 (NACA 0012, Ma=0.75)</h3>
+            <div class="form-group">
+              <label for="pgnn-amplitude">俯仰振幅</label>
+              <select id="pgnn-amplitude">
+                <option value="0">amp1.0 (AoA: ±1.0°)</option>
+                <option value="1">amp2.5 (AoA: ±2.5°)</option>
+                <option value="2" selected>amp4.0 (AoA: ±4.0°)</option>
+                <option value="3">amp5.0 (AoA: ±5.0°)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="pgnn-mode">推理模式</label>
+              <select id="pgnn-mode">
+                <option value="fast">快速模式 (GNN 单步, ~3s)</option>
+                <option value="rollout">滚动推演 (多步, ~15s)</option>
+                <option value="hybrid">混合模式 (GNN + OpenFOAM, ~2min)</option>
+              </select>
+            </div>
+            <div id="pgnn-rollout-params" style="display:none;">
+              <div class="form-group">
+                <label for="pgnn-steps">推演步数</label>
+                <input type="number" id="pgnn-steps" value="29" min="5" max="29" />
+              </div>
+              <div class="form-group">
+                <label for="pgnn-correction">OF 校正间隔 (仅混合模式)</label>
+                <input type="number" id="pgnn-correction" value="10" min="3" max="15" />
+              </div>
+            </div>
+            <p style="font-size:11px; color:var(--muted); margin-top:6px;">
+              注: PGNNfoil 在 NACA 0012, Ma=0.75 俯仰振荡条件下训练。
+              攻角输入将自动匹配最近的可用工况。
+            </p>
+          </div>
+
+          <div style="display: flex; gap: 10px;">
+            <button class="btn btn-primary" id="model-runBtn" onclick="runPrediction()">
+              Run Prediction
+            </button>
+            <button class="btn btn-secondary" id="model-compareBtn" onclick="runComparison()">
+              Compare All Models
+            </button>
+          </div>
+
+          <div id="model-statusBar" class="status-bar status-idle">
+            Ready to run prediction
+          </div>
+        </div>
+
+        <!-- Right: Results -->
+        <div class="card">
+          <h2>预测结果</h2>
+
+          <div id="model-resultsPlaceholder" style="color: var(--muted); text-align: center; padding: 50px 20px;">
+            运行预测后在此显示结果
+          </div>
+
+          <div id="model-resultsSection" class="results-section">
+            <div class="result-stats" id="model-resultStats"></div>
+
+            <div class="tabs">
+              <button class="tab active" onclick="showModelTab('cp')">Cp 分布</button>
+              <button class="tab" onclick="showModelTab('field')">压力场</button>
+              <button class="tab" onclick="showModelTab('polar')">极曲线</button>
+              <button class="tab" onclick="showModelTab('compare')">模型对比</button>
+            </div>
+
+            <div id="model-tab-cp" class="tab-content active">
+              <div class="result-images">
+                <img id="model-cpImage" src="" alt="Predicted Cp" />
+              </div>
+            </div>
+
+            <div id="model-tab-field" class="tab-content">
+              <div class="result-images">
+                <img id="model-fieldImage" src="" alt="Pressure Field" />
+              </div>
+            </div>
+
+            <div id="model-tab-polar" class="tab-content">
+              <div class="result-images">
+                <img id="model-polarImage" src="" alt="Polar Curve" />
+              </div>
+            </div>
+
+            <div id="model-tab-compare" class="tab-content">
+              <div class="result-images">
+                <img id="model-compareImage" src="" alt="Model Comparison" />
+              </div>
+              <div id="model-compareStats" class="compare-stats"></div>
+            </div>
+
+            <a class="download-link" id="model-downloadLink" href="#" download>
+              下载预测数据 (CSV)
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE: Data Assimilation ==================== -->
+    <div id="page-assimilation" class="page-panel">
+      <!-- Sub-navigation -->
+      <div class="sub-nav">
+        <button class="active" onclick="showDASubPage('run')">新建运行</button>
+        <button onclick="showDASubPage('browse')">浏览结果</button>
+      </div>
+
+      <!-- ========== Sub-page: Run New ========== -->
+      <div id="da-subpage-run" class="da-subpage active">
+        <div class="grid">
+          <!-- Left: Form -->
+          <div class="card">
+            <h2>数据同化设置</h2>
+
+            <div class="form-group">
+              <label for="da-airfoil">翼型</label>
+              <select id="da-airfoil">
+                <option value="">加载中...</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="da-algorithm">算法</label>
+              <select id="da-algorithm">
+                <option value="3dvar">3D-Var (Variational)</option>
+                <option value="4dvar" disabled>4D-Var (Coming Soon)</option>
+                <option value="etkf">ETKF (Ensemble Transform)</option>
+                <option value="enkf">EnKF (Ensemble Kalman)</option>
+                <option value="letkf">LETKF (Local ETKF)</option>
+                <option value="latent_3dvar">Latent 3D-Var (VAE)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="da-obs-source">观测来源</label>
+              <select id="da-obs-source">
+                <option value="experiment">实验数据</option>
+                <option value="synthetic">Synthetic (OSSE)</option>
+              </select>
+              <small id="da-obs-hint">合成模式使用 CFD 作为真值</small>
+            </div>
+
+            <div class="form-group">
+              <label for="da-background">背景场</label>
+              <select id="da-background">
+                <option value="cfd">CFD Simulation</option>
+                <option value="model">物理模型</option>
+              </select>
+            </div>
+
+            <!-- Synthetic observation params -->
+            <div id="da-synthetic-params">
+              <div class="form-group">
+                <label for="da-obs-strategy">观测策略</label>
+                <select id="da-obs-strategy">
+                  <option value="random">随机采样</option>
+                  <option value="uniform">均匀分布</option>
+                  <option value="leading_edge">前缘加密</option>
+                  <option value="trailing_edge">尾缘加密</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="da-obs-fraction">观测比例</label>
+                <div class="slider-row">
+                  <input type="range" id="da-obs-fraction" min="0.1" max="0.5" step="0.05" value="0.3" />
+                  <span id="da-obs-fraction-val">30%</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="da-obs-error">观测误差 (σ_o)</label>
+                <div class="slider-row">
+                  <input type="range" id="da-obs-error" min="0.01" max="0.2" step="0.01" value="0.05" />
+                  <span id="da-obs-error-val">0.05</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- DA algorithm parameters -->
+            <div class="form-group">
+              <label for="da-sigma-b">背景误差 (σ_b)</label>
+              <div class="slider-row">
+                <input type="range" id="da-sigma-b" min="0.1" max="0.4" step="0.05" value="0.2" />
+                <span id="da-sigma-b-val">0.20</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="da-ensemble">集合大小</label>
+              <input type="number" id="da-ensemble" value="50" step="10" min="10" max="200" />
+              <small>用于集合方法</small>
+            </div>
+
+            <div class="form-group" id="da-letkf-params" style="display:none;">
+              <label for="da-localization">Localization Radius (LETKF)</label>
+              <div class="slider-row">
+                <input type="range" id="da-localization" min="0.05" max="0.5" step="0.05" value="0.15" />
+                <span id="da-localization-val">0.15</span>
+              </div>
+            </div>
+
+            <!-- Smoothing parameters - 结合仿真连续性和观测准确性 -->
+            <div class="form-group">
+              <label>Smoothing (结合连续性与准确性)</label>
+              <div class="slider-row">
+                <label for="da-smooth-sigma" style="min-width:100px;">Smooth σ</label>
+                <input type="range" id="da-smooth-sigma" min="0" max="8" step="0.5" value="3" />
+                <span id="da-smooth-sigma-val">3.0</span>
+              </div>
+              <small>0=禁用平滑, 2-5=推荐, 越大越平滑</small>
+            </div>
+
+            <div class="form-group">
+              <div class="slider-row">
+                <label for="da-smooth-blend" style="min-width:100px;">Blend</label>
+                <input type="range" id="da-smooth-blend" min="0" max="1" step="0.1" value="0.7" />
+                <span id="da-smooth-blend-val">0.70</span>
+              </div>
+              <small>0=保留观测细节, 1=完全平滑</small>
+            </div>
+
+            <div class="form-group">
+              <div class="slider-row">
+                <label for="da-length-scale" style="min-width:100px;">Length Scale</label>
+                <input type="range" id="da-length-scale" min="0.05" max="0.3" step="0.01" value="0.15" />
+                <span id="da-length-scale-val">0.15</span>
+              </div>
+              <small>空间相关长度 (集合方法)</small>
+            </div>
+
+            <button class="btn btn-primary" id="da-runBtn" onclick="runAssimilation()">
+              运行同化
+            </button>
+
+            <div id="da-statusBar" class="status-bar status-idle">
+              Ready to run data assimilation
+            </div>
+            <div class="progress-bar" id="da-progressBar" style="display:none;">
+              <div class="fill" id="da-progressFill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Right: Results -->
+          <div class="card">
+            <h2>同化结果</h2>
+
+            <div id="da-resultsPlaceholder" style="color: var(--muted); text-align: center; padding: 50px 20px;">
+              Run assimilation to see results here
+            </div>
+
+            <div id="da-resultsSection" class="results-section">
+              <!-- Condition panel -->
+              <div class="condition-panel" id="da-conditionPanel">
+                <div class="condition-grid">
+                  <div class="condition-item">
+                    <span class="key">算法</span>
+                    <span class="val" id="da-cond-algorithm">-</span>
+                  </div>
+                  <div class="condition-item">
+                    <span class="key">观测策略</span>
+                    <span class="val" id="da-cond-strategy">-</span>
+                  </div>
+                  <div class="condition-item">
+                    <span class="key">观测比例</span>
+                    <span class="val" id="da-cond-fraction">-</span>
+                  </div>
+                  <div class="condition-item">
+                    <span class="key">sigma_b / sigma_o</span>
+                    <span class="val" id="da-cond-sigma">-</span>
+                  </div>
+                  <div class="condition-item">
+                    <span class="key">平滑</span>
+                    <span class="val" id="da-cond-smooth">-</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Extended stats (6 boxes) -->
+              <div class="result-stats da-stats-grid" id="da-resultStats">
+                <div class="stat-box">
+                  <div class="value" id="da-stat-rmse-bg">-</div>
+                  <div class="label">RMSE (Background)</div>
+                </div>
+                <div class="stat-box">
+                  <div class="value" id="da-stat-rmse-ana">-</div>
+                  <div class="label">RMSE (Analysis)</div>
+                </div>
+                <div class="stat-box highlight">
+                  <div class="value" id="da-stat-improve">-</div>
+                  <div class="label">改进率</div>
+                </div>
+                <div class="stat-box">
+                  <div class="value" id="da-stat-corr">-</div>
+                  <div class="label">相关系数</div>
+                </div>
+                <div class="stat-box">
+                  <div class="value" id="da-stat-nobs">-</div>
+                  <div class="label">观测数</div>
+                </div>
+                <div class="stat-box">
+                  <div class="value" id="da-stat-increment">-</div>
+                  <div class="label">平均增量</div>
+                </div>
+              </div>
+
+              <div class="tabs">
+                <button class="tab active" onclick="showDATab('analysis')">分析场</button>
+                <button class="tab" onclick="showDATab('increment')">增量</button>
+                <button class="tab" onclick="showDATab('comparison')">对比</button>
+              </div>
+
+              <div id="da-tab-analysis" class="tab-content active">
+                <div class="result-images">
+                  <img id="da-analysisImage" src="" alt="Analysis Field" />
+                </div>
+              </div>
+
+              <div id="da-tab-increment" class="tab-content">
+                <div class="result-images">
+                  <img id="da-incrementImage" src="" alt="Analysis Increment" />
+                </div>
+              </div>
+
+              <div id="da-tab-comparison" class="tab-content">
+                <div class="result-images">
+                  <img id="da-comparisonImage" src="" alt="Comparison" />
+                </div>
+              </div>
+
+              <a class="download-link" id="da-downloadLink" href="#" download>
+                下载同化结果 (CSV)
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== Sub-page: Browse Results ========== -->
+      <div id="da-subpage-browse" class="da-subpage" style="display:none;">
+        <div class="grid">
+          <!-- Left: Selector -->
+          <div class="card">
+            <h2>Select DA Result</h2>
+
+            <div class="form-group">
+              <label>翼型</label>
+              <select id="da-browse-airfoil">
+                <option value="">-- 选择翼型 --</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>工况 / 算法</label>
+              <select id="da-browse-condition">
+                <option value="">-- Select airfoil first --</option>
+              </select>
+            </div>
+
+            <div id="da-browse-statusBar" class="status-bar status-idle">
+              Select an airfoil to browse results
+            </div>
+          </div>
+
+          <!-- Right: Result Details -->
+          <div class="card">
+            <h2>Result Details</h2>
+
+            <div id="da-browse-placeholder" style="color: var(--muted); text-align: center; padding: 50px 20px;">
+              Select a result to view details
+            </div>
+
+            <div id="da-browse-resultsSection" class="results-section" style="display:none;">
+              <div class="condition-panel" id="da-browse-conditionPanel"></div>
+              <div class="result-stats" id="da-browse-stats"></div>
+
+              <div class="tabs">
+                <button class="tab active" onclick="showDABrowseTab('analysis')">分析</button>
+                <button class="tab" onclick="showDABrowseTab('increment')">增量</button>
+                <button class="tab" onclick="showDABrowseTab('comparison')">对比</button>
+              </div>
+
+              <div id="da-browse-tab-analysis" class="tab-content active">
+                <div class="result-images">
+                  <img id="da-browse-analysisImage" src="" alt="Analysis" />
+                </div>
+              </div>
+
+              <div id="da-browse-tab-increment" class="tab-content">
+                <div class="result-images">
+                  <img id="da-browse-incrementImage" src="" alt="Increment" />
+                </div>
+              </div>
+
+              <div id="da-browse-tab-comparison" class="tab-content">
+                <div class="result-images">
+                  <img id="da-browse-comparisonImage" src="" alt="Comparison" />
+                </div>
+              </div>
+
+              <a class="download-link" id="da-browse-downloadLink" href="#" download>
+                下载结果 (CSV)
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== Page Navigation ====================
+    function showPage(name) {
+      document.querySelectorAll('.page-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.main-nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('page-' + name).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    // ==================== Simulation Page ====================
+    let currentJobId = null;
+    let simulationData = {};  // Cache for simulation database
+
+    // Show simulation sub-pages
+    function showSimSubPage(name) {
+      document.querySelectorAll('.sim-subpage').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.sub-nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('sim-subpage-' + name).classList.add('active');
+      document.getElementById('sim-subpage-' + name).style.display = 'block';
+      document.querySelectorAll('.sim-subpage:not(.active)').forEach(p => p.style.display = 'none');
+      event.target.classList.add('active');
+
+      if (name === 'browse') {
+        loadSimulationDatabase();
+      }
+    }
+
+    async function loadAirfoils() {
+      try {
+        const res = await fetch('/api/airfoils');
+        const data = await res.json();
+        const selectors = ['sim-airfoil', 'model-airfoil', 'da-airfoil', 'real-airfoil', 'browse-airfoil', 'obs-upload-airfoil', 'obs-browse-airfoil'];
+        selectors.forEach(id => {
+          const select = document.getElementById(id);
+          if (select) {
+            select.innerHTML = '<option value="">-- 选择翼型 --</option>';
+            data.airfoils.forEach(af => {
+              const opt = document.createElement('option');
+              opt.value = af.name;
+              opt.textContent = `${af.display} (${af.points} pts)`;
+              select.appendChild(opt);
+            });
+          }
+        });
+      } catch (e) {
+        console.error('Failed to load airfoils:', e);
+      }
+    }
+
+    async function loadSimulationDatabase() {
+      try {
+        const res = await fetch('/api/simulations');
+        const data = await res.json();
+        simulationData = data.airfoils || {};
+
+        // Update browse-airfoil dropdown to show only airfoils with results
+        const select = document.getElementById('browse-airfoil');
+        select.innerHTML = '<option value="">-- 选择翼型 --</option>';
+
+        Object.keys(simulationData).sort().forEach(af => {
+          const conditions = simulationData[af];
+          const opt = document.createElement('option');
+          opt.value = af;
+          opt.textContent = `${af.toUpperCase()} (${conditions.length} conditions)`;
+          select.appendChild(opt);
+        });
+
+        document.getElementById('browse-statusBar').textContent =
+          `Database loaded: ${Object.keys(simulationData).length} airfoils`;
+        document.getElementById('browse-statusBar').className = 'status-bar status-idle';
+      } catch (e) {
+        console.error('Failed to load simulation database:', e);
+        document.getElementById('browse-statusBar').textContent = 'Error loading database';
+        document.getElementById('browse-statusBar').className = 'status-bar status-error';
+      }
+    }
+
+    function loadAirfoilConditions() {
+      const airfoil = document.getElementById('browse-airfoil').value;
+      const container = document.getElementById('browse-conditions-container');
+      const list = document.getElementById('browse-conditions-list');
+
+      if (!airfoil || !simulationData[airfoil]) {
+        container.style.display = 'none';
+        return;
+      }
+
+      container.style.display = 'block';
+      list.innerHTML = '';
+
+      const conditions = simulationData[airfoil];
+      conditions.forEach(cond => {
+        const card = document.createElement('div');
+        card.className = 'condition-item-card';
+        card.onclick = () => selectCondition(airfoil, cond);
+
+        // Parse condition ID for display
+        let displayTitle = cond.condition_id;
+        const match = cond.condition_id.match(/aoa([\d.-]+)_re([\d.e]+)_ma([\d.]+)/);
+        if (match) {
+          displayTitle = `AoA=${match[1]}°, Re=${match[2]}, Ma=${match[3]}`;
+        }
+
+        card.innerHTML = `
+          <div class="cond-title">${displayTitle}</div>
+          <div class="cond-stats">
+            <span>Cp: ${cond.cp_min?.toFixed(2) || '?'} ~ ${cond.cp_max?.toFixed(2) || '?'}</span>
+            <span>Points: ${cond.n_points || '?'}</span>
+            ${cond.has_field ? '<span>✓ Field</span>' : ''}
+          </div>
+        `;
+        list.appendChild(card);
+      });
+
+      document.getElementById('browse-statusBar').textContent =
+        `${conditions.length} simulation(s) for ${airfoil.toUpperCase()}`;
+    }
+
+    function selectCondition(airfoil, cond) {
+      // Highlight selected
+      document.querySelectorAll('.condition-item-card').forEach(c => c.classList.remove('selected'));
+      event.currentTarget.classList.add('selected');
+
+      // Show results
+      document.getElementById('browse-resultsPlaceholder').style.display = 'none';
+      document.getElementById('browse-resultsSection').classList.add('visible');
+
+      // Parse condition
+      let aoa = '?', re = '?', ma = '?';
+      const match = cond.condition_id.match(/aoa([\d.-]+)_re([\d.e]+)_ma([\d.]+)/);
+      if (match) {
+        aoa = match[1];
+        re = match[2];
+        ma = match[3];
+      }
+
+      // Update condition info
+      document.getElementById('browse-conditionInfo').innerHTML = `
+        <div class="condition-item"><span class="key">Airfoil</span><span class="val">${airfoil.toUpperCase()}</span></div>
+        <div class="condition-item"><span class="key">AoA</span><span class="val">${aoa}°</span></div>
+        <div class="condition-item"><span class="key">Re</span><span class="val">${re}</span></div>
+        <div class="condition-item"><span class="key">Ma</span><span class="val">${ma}</span></div>
+      `;
+
+      // Update stats
+      document.getElementById('browse-resultStats').innerHTML = `
+        <div class="stat-box">
+          <div class="value">${cond.cp_min?.toFixed(2) || '?'}</div>
+          <div class="label">Cp 最小值</div>
+        </div>
+        <div class="stat-box">
+          <div class="value">${cond.cp_max?.toFixed(2) || '?'}</div>
+          <div class="label">Cp 最大值</div>
+        </div>
+        <div class="stat-box">
+          <div class="value">${cond.n_points || '?'}</div>
+          <div class="label">Surface Points</div>
+        </div>
+      `;
+
+      // Update images
+      const ts = Date.now();
+      document.getElementById('browse-cpImage').src =
+        `/api/simulations/${airfoil}/${cond.condition_id}/images/cp_distribution.png?t=${ts}`;
+      document.getElementById('browse-fieldImage').src =
+        `/api/simulations/${airfoil}/${cond.condition_id}/images/pressure_field.png?t=${ts}`;
+      document.getElementById('browse-downloadLink').href =
+        `/api/simulations/${airfoil}/${cond.condition_id}/cp`;
+
+      document.getElementById('browse-statusBar').textContent = `Viewing: ${airfoil}/${cond.condition_id}`;
+      document.getElementById('browse-statusBar').className = 'status-bar status-success';
+    }
+
+    function showBrowseTab(name) {
+      document.querySelectorAll('#sim-subpage-browse .tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('#sim-subpage-browse .tab-content').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('browse-tab-' + name).classList.add('active');
+    }
+
+    async function runSimulation() {
+      const airfoil = document.getElementById('sim-airfoil').value;
+      const aoa_deg = parseFloat(document.getElementById('sim-aoa').value);
+      const re = parseFloat(document.getElementById('sim-re').value);
+      const ma = parseFloat(document.getElementById('sim-ma').value);
+
+      if (!airfoil) {
+        alert('请选择翼型');
+        return;
+      }
+
+      const btn = document.getElementById('sim-runBtn');
+      btn.disabled = true;
+      btn.textContent = '运行中...';
+
+      document.getElementById('sim-resultsSection').classList.remove('visible');
+      document.getElementById('sim-resultsPlaceholder').style.display = 'block';
+
+      document.getElementById('sim-progressBar').style.display = 'block';
+      document.getElementById('sim-progressFill').style.width = '10%';
+      updateSimStatus('Submitting job...', 'running');
+
+      try {
+        const res = await fetch('/api/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ airfoil, aoa_deg, re, ma })
+        });
+        const data = await res.json();
+
+        if (data.job_id) {
+          currentJobId = data.job_id;
+          pollSimStatus();
+        } else {
+          throw new Error(data.detail || 'Failed to submit job');
+        }
+      } catch (e) {
+        updateSimStatus('Error: ' + e.message, 'error');
+        btn.disabled = false;
+        btn.textContent = 'Run Simulation';
+        document.getElementById('sim-progressBar').style.display = 'none';
+      }
+    }
+
+    async function pollSimStatus() {
+      if (!currentJobId) return;
+
+      try {
+        const res = await fetch(`/api/jobs/${currentJobId}`);
+        const job = await res.json();
+
+        const progressMap = {
+          'queued': 10, 'building': 30, 'running': 60,
+          'postprocessing': 90, 'completed': 100, 'failed': 100
+        };
+        document.getElementById('sim-progressFill').style.width = (progressMap[job.status] || 50) + '%';
+
+        if (job.status === 'completed') {
+          updateSimStatus('仿真完成!', 'success');
+          showSimResults(job.results);
+          resetSimButton();
+        } else if (job.status === 'failed') {
+          updateSimStatus('Error: ' + job.message, 'error');
+          resetSimButton();
+        } else {
+          updateSimStatus(job.message || `Status: ${job.status}`, 'running');
+          setTimeout(pollSimStatus, 1500);
+        }
+      } catch (e) {
+        updateSimStatus('Error checking status: ' + e.message, 'error');
+        resetSimButton();
+      }
+    }
+
+    function updateSimStatus(message, type) {
+      const bar = document.getElementById('sim-statusBar');
+      bar.textContent = message;
+      bar.className = 'status-bar status-' + (type === 'running' ? 'running' : type === 'success' ? 'success' : type === 'error' ? 'error' : 'idle');
+    }
+
+    function resetSimButton() {
+      const btn = document.getElementById('sim-runBtn');
+      btn.disabled = false;
+      btn.textContent = 'Run Simulation';
+      document.getElementById('sim-progressBar').style.display = 'none';
+    }
+
+    function showSimResults(results) {
+      document.getElementById('sim-resultsPlaceholder').style.display = 'none';
+      document.getElementById('sim-resultsSection').classList.add('visible');
+
+      // Show condition info if available
+      if (results.airfoil && results.condition_id) {
+        document.getElementById('sim-conditionInfo').innerHTML = `
+          <div class="condition-item"><span class="key">Airfoil</span><span class="val">${results.airfoil.toUpperCase()}</span></div>
+          <div class="condition-item"><span class="key">AoA</span><span class="val">${results.aoa_deg || '?'}°</span></div>
+          <div class="condition-item"><span class="key">Re</span><span class="val">${results.re ? (results.re/1e6).toFixed(1)+'M' : '?'}</span></div>
+          <div class="condition-item"><span class="key">Ma</span><span class="val">${results.ma || '?'}</span></div>
+        `;
+      }
+
+      document.getElementById('sim-resultStats').innerHTML = `
+        <div class="stat-box">
+          <div class="value">${results.cp_min?.toFixed(2) || '?'}</div>
+          <div class="label">Cp 最小值</div>
+        </div>
+        <div class="stat-box">
+          <div class="value">${results.cp_max?.toFixed(2) || '?'}</div>
+          <div class="label">Cp 最大值</div>
+        </div>
+        <div class="stat-box">
+          <div class="value">${results.n_points || '?'}</div>
+          <div class="label">Surface Points</div>
+        </div>
+      `;
+
+      const ts = Date.now();
+      // Support both old (flat) and new (hierarchical) structure
+      if (results.airfoil && results.condition_id) {
+        // New hierarchical structure
+        document.getElementById('sim-cpImage').src = `/api/simulations/${results.airfoil}/${results.condition_id}/images/cp_distribution.png?t=${ts}`;
+        document.getElementById('sim-fieldImage').src = `/api/simulations/${results.airfoil}/${results.condition_id}/images/pressure_field.png?t=${ts}`;
+        document.getElementById('sim-downloadLink').href = `/api/simulations/${results.airfoil}/${results.condition_id}/cp`;
+      } else {
+        // Legacy flat structure
+        document.getElementById('sim-cpImage').src = `/api/results/${results.case_id}/images/cp_distribution.png?t=${ts}`;
+        document.getElementById('sim-fieldImage').src = `/api/results/${results.case_id}/images/pressure_field.png?t=${ts}`;
+        document.getElementById('sim-downloadLink').href = `/api/results/${results.case_id}/cp`;
+      }
+    }
+
+    function showSimTab(name) {
+      document.querySelectorAll('#sim-subpage-run .tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('#sim-subpage-run .tab-content').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('sim-tab-' + name).classList.add('active');
+    }
+
+    // ==================== Real Data Page ====================
+    async function loadRealData() {
+      const airfoil = document.getElementById('real-airfoil').value;
+      if (!airfoil) return;
+
+      document.getElementById('real-statusBar').textContent = '加载实验数据...';
+      document.getElementById('real-statusBar').className = 'status-bar status-running';
+
+      try {
+        const res = await fetch(`/api/experiments/${airfoil}`);
+        const data = await res.json();
+        const caseSelect = document.getElementById('real-case');
+        caseSelect.innerHTML = '<option value="">-- 选择测试工况 --</option>';
+
+        data.cases.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.case_id;
+          opt.textContent = `${c.case_id} (AoA=${c.aoa_deg || '?'}°, Re=${c.re ? (c.re/1e6).toFixed(1)+'M' : '?'})`;
+          caseSelect.appendChild(opt);
+        });
+
+        document.getElementById('real-statusBar').textContent = `Found ${data.cases.length} experiment(s)`;
+        document.getElementById('real-statusBar').className = 'status-bar status-idle';
+      } catch (e) {
+        document.getElementById('real-statusBar').textContent = 'Error: ' + e.message;
+        document.getElementById('real-statusBar').className = 'status-bar status-error';
+      }
+    }
+
+    async function showRealCase() {
+      const airfoil = document.getElementById('real-airfoil').value;
+      const caseId = document.getElementById('real-case').value;
+      if (!caseId) return;
+
+      document.getElementById('real-statusBar').textContent = '加载数据...';
+      document.getElementById('real-statusBar').className = 'status-bar status-running';
+
+      try {
+        const res = await fetch(`/api/experiments/${airfoil}/${caseId}`);
+        const data = await res.json();
+
+        // Display conditions
+        document.getElementById('real-conditions').style.display = 'block';
+        document.getElementById('real-condition-list').innerHTML = `
+          <div class="condition-item"><span class="key">AoA</span><span class="val">${data.conditions.aoa_deg || '?'} deg</span></div>
+          <div class="condition-item"><span class="key">Re</span><span class="val">${data.conditions.re ? (data.conditions.re/1e6).toFixed(2)+'M' : '?'}</span></div>
+          <div class="condition-item"><span class="key">Facility</span><span class="val">${data.conditions.facility || 'Wind Tunnel'}</span></div>
+        `;
+
+        // Display stats
+        document.getElementById('real-resultStats').innerHTML = `
+          <div class="stat-box">
+            <div class="value">${data.stats.cp_min.toFixed(2)}</div>
+            <div class="label">Cp 最小值</div>
+          </div>
+          <div class="stat-box">
+            <div class="value">${data.stats.cp_max.toFixed(2)}</div>
+            <div class="label">Cp 最大值</div>
+          </div>
+          <div class="stat-box">
+            <div class="value">${data.stats.n_points}</div>
+            <div class="label">数据点数</div>
+          </div>
+        `;
+
+        // Plot Cp using simple canvas (or could generate server-side)
+        plotRealCp(data.data);
+
+        // Raw data
+        let rawText = 'x,y,cp\n';
+        for (let i = 0; i < Math.min(data.data.x.length, 50); i++) {
+          rawText += `${data.data.x[i].toFixed(4)},${data.data.y[i].toFixed(4)},${data.data.cp[i].toFixed(4)}\n`;
+        }
+        if (data.data.x.length > 50) rawText += `... (${data.data.x.length - 50} more rows)`;
+        document.getElementById('real-rawData').textContent = rawText;
+
+        document.getElementById('real-resultsPlaceholder').style.display = 'none';
+        document.getElementById('real-resultsSection').classList.add('visible');
+        document.getElementById('real-statusBar').textContent = '数据加载完成';
+        document.getElementById('real-statusBar').className = 'status-bar status-success';
+      } catch (e) {
+        document.getElementById('real-statusBar').textContent = 'Error: ' + e.message;
+        document.getElementById('real-statusBar').className = 'status-bar status-error';
+      }
+    }
+
+    function plotRealCp(data) {
+      // Create a simple SVG plot
+      const width = 600, height = 400, margin = 50;
+      const xMin = 0, xMax = 1;
+      const cpMin = Math.min(...data.cp) - 0.5;
+      const cpMax = Math.max(...data.cp) + 0.5;
+
+      const scaleX = (x) => margin + (x - xMin) / (xMax - xMin) * (width - 2*margin);
+      const scaleY = (cp) => margin + (cpMax - cp) / (cpMax - cpMin) * (height - 2*margin);
+
+      let svg = `<svg width="${width}" height="${height}" style="background:#fff; border-radius:6px;">`;
+      // Grid
+      svg += `<line x1="${margin}" y1="${scaleY(0)}" x2="${width-margin}" y2="${scaleY(0)}" stroke="#ccc" stroke-dasharray="4"/>`;
+      // Axis labels
+      svg += `<text x="${width/2}" y="${height-10}" text-anchor="middle" font-size="12">x/c</text>`;
+      svg += `<text x="15" y="${height/2}" text-anchor="middle" font-size="12" transform="rotate(-90,15,${height/2})">Cp</text>`;
+
+      // Data points
+      const upper = data.y.map((y, i) => ({x: data.x[i], cp: data.cp[i], isUpper: y > 0})).filter(p => p.isUpper).sort((a,b) => a.x - b.x);
+      const lower = data.y.map((y, i) => ({x: data.x[i], cp: data.cp[i], isUpper: y > 0})).filter(p => !p.isUpper).sort((a,b) => a.x - b.x);
+
+      if (upper.length > 1) {
+        let path = `M ${scaleX(upper[0].x)} ${scaleY(upper[0].cp)}`;
+        upper.forEach(p => path += ` L ${scaleX(p.x)} ${scaleY(p.cp)}`);
+        svg += `<path d="${path}" fill="none" stroke="#3182ce" stroke-width="2"/>`;
+      }
+      if (lower.length > 1) {
+        let path = `M ${scaleX(lower[0].x)} ${scaleY(lower[0].cp)}`;
+        lower.forEach(p => path += ` L ${scaleX(p.x)} ${scaleY(p.cp)}`);
+        svg += `<path d="${path}" fill="none" stroke="#e53e3e" stroke-width="2"/>`;
+      }
+      upper.forEach(p => svg += `<circle cx="${scaleX(p.x)}" cy="${scaleY(p.cp)}" r="3" fill="#3182ce"/>`);
+      lower.forEach(p => svg += `<circle cx="${scaleX(p.x)}" cy="${scaleY(p.cp)}" r="3" fill="#e53e3e"/>`);
+
+      svg += '</svg>';
+      document.getElementById('real-cpImage').outerHTML = `<div id="real-cpImage">${svg}</div>`;
+    }
+
+    function showRealTab(name) {
+      document.querySelectorAll('#page-realdata .tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('#page-realdata .tab-content').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('real-tab-' + name).classList.add('active');
+    }
+
+    // ==================== Observation Data Functions ====================
+
+    function showObsSubpage(name) {
+      document.querySelectorAll('.obs-subpage').forEach(p => { p.classList.remove('active'); p.style.display = 'none'; });
+      document.querySelectorAll('#page-realdata > .sub-nav button').forEach(b => b.classList.remove('active'));
+      const page = document.getElementById('obs-subpage-' + name);
+      page.classList.add('active');
+      page.style.display = 'block';
+      event.target.classList.add('active');
+      if (name === 'browse') loadAllObs();
+    }
+
+    // --- Upload ---
+    function handleObsDrop(event) {
+      event.preventDefault();
+      event.target.classList.remove('dragover');
+      const file = event.dataTransfer.files[0];
+      if (file) parseObsFile(file);
+    }
+
+    function handleObsFile(event) {
+      const file = event.target.files[0];
+      if (file) parseObsFile(file);
+    }
+
+    function parseObsFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById('obs-paste-data').value = e.target.result;
+        previewObsData(e.target.result);
+      };
+      reader.readAsText(file);
+    }
+
+    function previewObsData(csvText) {
+      const lines = csvText.trim().split('\n');
+      let x = [], cp = [];
+      for (const line of lines) {
+        const parts = line.split(',').map(s => s.trim());
+        if (parts.length >= 2 && !isNaN(parseFloat(parts[0])) && !isNaN(parseFloat(parts[1]))) {
+          x.push(parseFloat(parts[0]));
+          cp.push(parseFloat(parts[1]));
+        }
+      }
+      if (x.length < 3) {
+        document.getElementById('obs-upload-preview').innerHTML = '<span style="color:var(--error)">Need at least 3 data points</span>';
+        return;
+      }
+      document.getElementById('obs-upload-preview').style.display = 'none';
+      plotObsCp(x, cp, 'obs-upload-plot', 'Upload Preview');
+    }
+
+    async function uploadObservation() {
+      const airfoil = document.getElementById('obs-upload-airfoil').value;
+      const aoa = parseFloat(document.getElementById('obs-upload-aoa').value);
+      const source = document.getElementById('obs-upload-source').value;
+      const csvText = document.getElementById('obs-paste-data').value.trim();
+      const statusEl = document.getElementById('obs-upload-status');
+
+      if (!airfoil) { statusEl.textContent = '请选择翼型'; statusEl.className = 'status-bar status-error'; return; }
+      if (!csvText) { statusEl.textContent = '未提供数据'; statusEl.className = 'status-bar status-error'; return; }
+
+      let x = [], cp = [], cp_error = [];
+      for (const line of csvText.split('\n')) {
+        const parts = line.split(',').map(s => s.trim());
+        if (parts.length >= 2 && !isNaN(parseFloat(parts[0])) && !isNaN(parseFloat(parts[1]))) {
+          x.push(parseFloat(parts[0]));
+          cp.push(parseFloat(parts[1]));
+          if (parts.length >= 3 && !isNaN(parseFloat(parts[2]))) cp_error.push(parseFloat(parts[2]));
+        }
+      }
+
+      if (x.length < 3) { statusEl.textContent = '至少需要 3 个数据点'; statusEl.className = 'status-bar status-error'; return; }
+
+      statusEl.textContent = '上传中...'; statusEl.className = 'status-bar status-running';
+      try {
+        const payload = { airfoil, aoa_deg: aoa, source, x, cp };
+        if (cp_error.length === cp.length) payload.cp_error = cp_error;
+        const res = await fetch('/api/observations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (res.ok) {
+          statusEl.textContent = `Uploaded! ID: ${data.obs_id}, ${data.n_points} points, Cp=[${data.cp_min.toFixed(3)}, ${data.cp_max.toFixed(3)}]`;
+          statusEl.className = 'status-bar status-success';
+          if (data.warnings && data.warnings.length > 0) statusEl.textContent += ' | Warnings: ' + data.warnings.join(', ');
+        } else {
+          statusEl.textContent = 'Error: ' + JSON.stringify(data.detail); statusEl.className = 'status-bar status-error';
+        }
+      } catch (e) {
+        statusEl.textContent = 'Error: ' + e.message; statusEl.className = 'status-bar status-error';
+      }
+    }
+
+    // --- Browse ---
+    async function loadAllObs() {
+      try {
+        const res = await fetch('/api/observations');
+        const data = await res.json();
+        const container = document.getElementById('obs-list-container');
+        const select = document.getElementById('obs-browse-airfoil');
+
+        // Populate airfoil filter
+        const airfoils = Object.keys(data).sort();
+        select.innerHTML = '<option value="">-- 全部翼型 --</option>';
+        airfoils.forEach(af => { const opt = document.createElement('option'); opt.value = af; opt.textContent = af; select.appendChild(opt); });
+
+        renderObsList(data, container);
+      } catch (e) {
+        document.getElementById('obs-list-container').innerHTML = `<div style="color:var(--error);padding:20px;">Error: ${e.message}</div>`;
+      }
+    }
+
+    async function loadObsByAirfoil() {
+      const airfoil = document.getElementById('obs-browse-airfoil').value;
+      if (!airfoil) { loadAllObs(); return; }
+      try {
+        const res = await fetch(`/api/observations/${airfoil}`);
+        const list = await res.json();
+        const container = document.getElementById('obs-list-container');
+        const grouped = {}; grouped[airfoil] = list;
+        renderObsList(grouped, container);
+      } catch(e) { console.error(e); }
+    }
+
+    function renderObsList(grouped, container) {
+      let html = '';
+      let total = 0;
+      for (const [airfoil, obs_list] of Object.entries(grouped)) {
+        obs_list.forEach(obs => {
+          total++;
+          html += `<div class="obs-item" onclick="showObsDetail('${airfoil}','${obs.obs_id}')">
+            <div class="obs-info">
+              <div class="obs-title">${airfoil} | ${obs.source || 'unknown'}</div>
+              <div class="obs-meta">AoA=${obs.aoa_deg || 0}° | ${obs.n_points} pts | Cp=[${(obs.cp_min||0).toFixed(2)}, ${(obs.cp_max||0).toFixed(2)}] | ${obs.obs_id}</div>
+            </div>
+            <span class="obs-delete" onclick="event.stopPropagation(); deleteObs('${airfoil}','${obs.obs_id}')">Delete</span>
+          </div>`;
+        });
+      }
+      if (total === 0) html = '<div style="color:var(--muted);text-align:center;padding:30px;">No observations found</div>';
+      container.innerHTML = html;
+    }
+
+    async function showObsDetail(airfoil, obsId) {
+      // Highlight active item
+      document.querySelectorAll('.obs-item').forEach(el => el.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+
+      try {
+        const res = await fetch(`/api/observations/${airfoil}/${obsId}`);
+        const data = await res.json();
+
+        document.getElementById('obs-detail-placeholder').style.display = 'none';
+        document.getElementById('obs-detail-section').style.display = 'block';
+
+        document.getElementById('obs-detail-stats').innerHTML = `
+          <div class="stat-box"><div class="value">${data.n_points}</div><div class="label">点数</div></div>
+          <div class="stat-box"><div class="value">${Math.min(...data.cp).toFixed(3)}</div><div class="label">Cp 最小值</div></div>
+          <div class="stat-box"><div class="value">${Math.max(...data.cp).toFixed(3)}</div><div class="label">Cp 最大值</div></div>
+          <div class="stat-box"><div class="value">${data.source}</div><div class="label">来源</div></div>
+        `;
+
+        plotObsCp(data.x, data.cp, 'obs-detail-plot', `${airfoil} (AoA=${data.aoa_deg}°) — ${data.source}`);
+
+        let rawText = 'x,cp\n';
+        for (let i = 0; i < data.x.length; i++) rawText += `${data.x[i].toFixed(4)},${data.cp[i].toFixed(4)}\n`;
+        document.getElementById('obs-detail-raw').textContent = rawText;
+
+      } catch (e) { console.error(e); }
+    }
+
+    async function deleteObs(airfoil, obsId) {
+      if (!confirm(`Delete observation ${obsId}?`)) return;
+      try {
+        await fetch(`/api/observations/${airfoil}/${obsId}`, { method: 'DELETE' });
+        loadAllObs();
+        document.getElementById('obs-detail-section').style.display = 'none';
+        document.getElementById('obs-detail-placeholder').style.display = 'block';
+      } catch (e) { console.error(e); }
+    }
+
+    // --- SVG Plot for Observations ---
+    function plotObsCp(x, cp, containerId, title) {
+      const width = 560, height = 380, margin = {top: 40, right: 20, bottom: 40, left: 55};
+      const pw = width - margin.left - margin.right;
+      const ph = height - margin.top - margin.bottom;
+
+      const cpMin = Math.min(...cp) - 0.2;
+      const cpMax = Math.max(...cp) + 0.2;
+
+      const sx = (v) => margin.left + v * pw;
+      const sy = (v) => margin.top + (cpMax - v) / (cpMax - cpMin) * ph;
+
+      let svg = `<svg width="${width}" height="${height}" style="background:#fff;border-radius:6px;">`;
+      // Title
+      svg += `<text x="${width/2}" y="22" text-anchor="middle" font-size="13" font-weight="600">${title || ''}</text>`;
+      // Grid lines
+      for (let g = -5; g <= 2; g += 0.5) {
+        if (g >= cpMin && g <= cpMax) {
+          svg += `<line x1="${margin.left}" y1="${sy(g)}" x2="${width-margin.right}" y2="${sy(g)}" stroke="#e2e8f0" stroke-width="0.5"/>`;
+          svg += `<text x="${margin.left-8}" y="${sy(g)+4}" text-anchor="end" font-size="10" fill="#718096">${g.toFixed(1)}</text>`;
+        }
+      }
+      for (let g = 0; g <= 1; g += 0.2) {
+        svg += `<line x1="${sx(g)}" y1="${margin.top}" x2="${sx(g)}" y2="${height-margin.bottom}" stroke="#e2e8f0" stroke-width="0.5"/>`;
+        svg += `<text x="${sx(g)}" y="${height-margin.bottom+15}" text-anchor="middle" font-size="10" fill="#718096">${g.toFixed(1)}</text>`;
+      }
+      // Axes
+      svg += `<line x1="${margin.left}" y1="${margin.top}" x2="${margin.left}" y2="${height-margin.bottom}" stroke="#1a202c" stroke-width="1.5"/>`;
+      svg += `<line x1="${margin.left}" y1="${height-margin.bottom}" x2="${width-margin.right}" y2="${height-margin.bottom}" stroke="#1a202c" stroke-width="1.5"/>`;
+      // Cp=0 line
+      if (cpMin < 0 && cpMax > 0) svg += `<line x1="${margin.left}" y1="${sy(0)}" x2="${width-margin.right}" y2="${sy(0)}" stroke="#a0aec0" stroke-dasharray="4"/>`;
+      // Labels
+      svg += `<text x="${width/2}" y="${height-5}" text-anchor="middle" font-size="11">x/c</text>`;
+      svg += `<text x="14" y="${height/2}" text-anchor="middle" font-size="11" transform="rotate(-90,14,${height/2})">Cp</text>`;
+
+      // Data line
+      let path = '';
+      const sorted = x.map((xi, i) => ({x: xi, cp: cp[i]})).sort((a,b) => a.x - b.x);
+      sorted.forEach((p, i) => { path += (i === 0 ? 'M' : 'L') + ` ${sx(p.x)} ${sy(p.cp)}`; });
+      svg += `<path d="${path}" fill="none" stroke="#3182ce" stroke-width="2"/>`;
+      // Data points
+      sorted.forEach(p => { svg += `<circle cx="${sx(p.x)}" cy="${sy(p.cp)}" r="4" fill="#3182ce" stroke="#fff" stroke-width="1.5"/>`; });
+
+      svg += '</svg>';
+      document.getElementById(containerId).innerHTML = svg;
+    }
+
+    // --- WebSocket Real-time ---
+    let obsWS = null;
+    let wsObsCount = 0;
+    let wsTotalPoints = 0;
+
+    function connectObsWS() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const url = `${protocol}//${location.host}/ws/observations`;
+      obsWS = new WebSocket(url);
+
+      obsWS.onopen = () => {
+        document.getElementById('ws-indicator').className = 'ws-status connected';
+        document.getElementById('ws-status-text').textContent = 'Connected';
+        document.getElementById('ws-connect-btn').disabled = true;
+        document.getElementById('ws-disconnect-btn').disabled = false;
+        wsLog('Connected to server');
+      };
+
+      obsWS.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.error) { wsLog('ERROR: ' + data.error.join(', ')); return; }
+
+        wsObsCount++;
+        wsTotalPoints += data.n_points;
+        document.getElementById('ws-stat-count').textContent = wsObsCount;
+        document.getElementById('ws-stat-last').textContent = data.airfoil;
+        document.getElementById('ws-stat-points').textContent = wsTotalPoints;
+
+        wsLog(`[${data.obs_id}] ${data.airfoil} AoA=${data.aoa_deg}° — ${data.n_points} pts, Cp=[${data.cp_min.toFixed(3)}, ${data.cp_max.toFixed(3)}]`);
+        plotObsCp(data.x, data.cp, 'ws-live-plot', `LIVE: ${data.airfoil} (AoA=${data.aoa_deg}°)`);
+      };
+
+      obsWS.onclose = () => {
+        document.getElementById('ws-indicator').className = 'ws-status disconnected';
+        document.getElementById('ws-status-text').textContent = 'Disconnected';
+        document.getElementById('ws-connect-btn').disabled = false;
+        document.getElementById('ws-disconnect-btn').disabled = true;
+        wsLog('Disconnected');
+      };
+
+      obsWS.onerror = () => { wsLog('Connection error'); };
+    }
+
+    function disconnectObsWS() {
+      if (obsWS) { obsWS.close(); obsWS = null; }
+    }
+
+    function wsLog(msg) {
+      const logEl = document.getElementById('ws-log');
+      const time = new Date().toLocaleTimeString();
+      logEl.innerHTML += `\n[${time}] ${msg}`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    // ==================== Physical Model Page ====================
+    let predictionJobId = null;
+
+    // Show/hide PGNNfoil params when model type changes
+    document.getElementById('model-type').addEventListener('change', function() {
+      const isPGNN = this.value === 'pgnnfoil';
+      document.getElementById('pgnnfoil-params').style.display = isPGNN ? 'block' : 'none';
+      // Auto-select naca0012 for PGNNfoil
+      if (isPGNN) {
+        const airfoilSel = document.getElementById('model-airfoil');
+        for (let opt of airfoilSel.options) {
+          if (opt.value === 'naca0012') { airfoilSel.value = 'naca0012'; break; }
+        }
+        document.getElementById('model-aoa').value = '3.0';
+      }
+    });
+    document.getElementById('pgnn-mode').addEventListener('change', function() {
+      document.getElementById('pgnn-rollout-params').style.display =
+        (this.value === 'rollout' || this.value === 'hybrid') ? 'block' : 'none';
+    });
+
+    async function runPrediction() {
+      const airfoil = document.getElementById('model-airfoil').value;
+      const model_type = document.getElementById('model-type').value;
+      const aoa_deg = parseFloat(document.getElementById('model-aoa').value);
+      const re = parseFloat(document.getElementById('model-re').value);
+
+      if (!airfoil) {
+        alert('请选择翼型');
+        return;
+      }
+
+      const btn = document.getElementById('model-runBtn');
+      btn.disabled = true;
+      btn.textContent = '运行中...';
+      document.getElementById('model-statusBar').textContent = '正在提交预测...';
+      document.getElementById('model-statusBar').className = 'status-bar status-running';
+
+      try {
+        let res, data;
+
+        // PGNNfoil rollout/hybrid mode uses different API
+        if (model_type === 'pgnnfoil') {
+          const pgnnMode = document.getElementById('pgnn-mode').value;
+          if (pgnnMode === 'rollout' || pgnnMode === 'hybrid') {
+            const caseIdx = parseInt(document.getElementById('pgnn-amplitude').value);
+            const numSteps = parseInt(document.getElementById('pgnn-steps').value);
+            const correction = pgnnMode === 'hybrid' ? parseInt(document.getElementById('pgnn-correction').value) : 0;
+            res = await fetch('/api/pgnnfoil/rollout', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ case_idx: caseIdx, num_steps: numSteps, correction_interval: correction, mode: pgnnMode })
+            });
+            data = await res.json();
+            if (data.job_id) {
+              predictionJobId = data.job_id;
+              pollPredictionStatus();
+              return;
+            }
+          }
+        }
+
+        // Standard prediction (all models including PGNNfoil fast mode)
+        res = await fetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ airfoil, model_type, aoa_deg, re })
+        });
+        data = await res.json();
+
+        if (data.job_id) {
+          predictionJobId = data.job_id;
+          pollPredictionStatus();
+        } else {
+          throw new Error(data.detail || 'Failed to submit');
+        }
+      } catch (e) {
+        document.getElementById('model-statusBar').textContent = 'Error: ' + e.message;
+        document.getElementById('model-statusBar').className = 'status-bar status-error';
+        btn.disabled = false;
+        btn.textContent = '运行预测';
+      }
+    }
+
+    async function pollPredictionStatus() {
+      if (!predictionJobId) return;
+
+      try {
+        const res = await fetch(`/api/jobs/${predictionJobId}`);
+        const job = await res.json();
+
+        if (job.status === 'completed') {
+          document.getElementById('model-statusBar').textContent = job.message || '预测完成!';
+          document.getElementById('model-statusBar').className = 'status-bar status-success';
+          // Handle PGNNfoil rollout results (different format)
+          if (job.type === 'pgnnfoil_rollout' && job.results) {
+            showPGNNRolloutResults(job.results);
+          } else {
+            showModelResults(job.results);
+          }
+          resetModelButton();
+        } else if (job.status === 'failed') {
+          document.getElementById('model-statusBar').textContent = 'Error: ' + job.message;
+          document.getElementById('model-statusBar').className = 'status-bar status-error';
+          resetModelButton();
+        } else {
+          document.getElementById('model-statusBar').textContent = job.message || `Status: ${job.status}`;
+          setTimeout(pollPredictionStatus, 1000);
+        }
+      } catch (e) {
+        document.getElementById('model-statusBar').textContent = 'Error: ' + e.message;
+        document.getElementById('model-statusBar').className = 'status-bar status-error';
+        resetModelButton();
+      }
+    }
+
+    function showPGNNRolloutResults(results) {
+      document.getElementById('model-resultsPlaceholder').style.display = 'none';
+      document.getElementById('model-resultsSection').classList.add('visible');
+
+      document.getElementById('model-resultStats').innerHTML = `
+        <div class="stat-box"><div class="value">${results.mode}</div><div class="label">模式</div></div>
+        <div class="stat-box"><div class="value">${results.case}</div><div class="label">工况</div></div>
+        <div class="stat-box"><div class="value">${results.amplitude_deg}°</div><div class="label">振幅</div></div>
+        <div class="stat-box"><div class="value">${results.num_steps}</div><div class="label">步数</div></div>
+        <div class="stat-box"><div class="value">${results.avg_mse?.toFixed(4) || 'N/A'}</div><div class="label">平均 MSE</div></div>
+        <div class="stat-box"><div class="value">${results.correction_times?.length || 0}</div><div class="label">OF 校正次数</div></div>
+      `;
+
+      const ts = Date.now();
+      // Cp evolution snapshots
+      if (results.image_url) {
+        document.getElementById('model-cpImage').src = results.image_url + '?t=' + ts;
+      }
+      // Error curve
+      if (results.error_url) {
+        document.getElementById('model-fieldImage').src = results.error_url + '?t=' + ts;
+      }
+      // Animation GIF
+      if (results.animation_url) {
+        document.getElementById('model-cpImage').src = results.animation_url + '?t=' + ts;
+      }
+    }
+
+    function resetModelButton() {
+      const btn = document.getElementById('model-runBtn');
+      btn.disabled = false;
+      btn.textContent = '运行预测';
+    }
+
+    function showModelResults(results) {
+      document.getElementById('model-resultsPlaceholder').style.display = 'none';
+      document.getElementById('model-resultsSection').classList.add('visible');
+
+      // Build stats HTML with aerodynamic coefficients
+      let statsHtml = `
+        <div class="stat-box">
+          <div class="value">${results.cl != null ? results.cl.toFixed(4) : 'N/A'}</div>
+          <div class="label">Cl (升力)</div>
+        </div>
+        <div class="stat-box">
+          <div class="value">${results.cd != null ? results.cd.toFixed(5) : 'N/A'}</div>
+          <div class="label">Cd (阻力)</div>
+        </div>
+        <div class="stat-box">
+          <div class="value">${results.cm != null ? results.cm.toFixed(4) : 'N/A'}</div>
+          <div class="label">Cm (力矩)</div>
+        </div>
+        <div class="stat-box">
+          <div class="value">${results.cp_min?.toFixed(2) || '?'}</div>
+          <div class="label">Cp 最小值</div>
+        </div>
+        <div class="stat-box">
+          <div class="value">${results.cp_max?.toFixed(2) || '?'}</div>
+          <div class="label">Cp 最大值</div>
+        </div>
+        <div class="stat-box">
+          <div class="value">${results.converged ? 'Yes' : 'No'}</div>
+          <div class="label">收敛</div>
+        </div>
+      `;
+      document.getElementById('model-resultStats').innerHTML = statsHtml;
+
+      const ts = Date.now();
+      // Use new hierarchical API for predictions
+      if (results.airfoil && results.condition_id) {
+        document.getElementById('model-cpImage').src = `/api/predictions/${results.airfoil}/${results.condition_id}/images/cp_distribution.png?t=${ts}`;
+        document.getElementById('model-fieldImage').src = `/api/predictions/${results.airfoil}/${results.condition_id}/images/pressure_field.png?t=${ts}`;
+        document.getElementById('model-downloadLink').href = `/api/predictions/${results.airfoil}/${results.condition_id}/cp`;
+      } else {
+        // Legacy fallback
+        document.getElementById('model-cpImage').src = `/api/results/${results.case_id}/images/cp_distribution.png?t=${ts}`;
+        document.getElementById('model-fieldImage').src = `/api/results/${results.case_id}/images/pressure_field.png?t=${ts}`;
+        document.getElementById('model-downloadLink').href = `/api/results/${results.case_id}/cp`;
+      }
+    }
+
+    function showModelTab(name) {
+      document.querySelectorAll('#page-model .tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('#page-model .tab-content').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('model-tab-' + name).classList.add('active');
+    }
+
+    // ==================== Model Comparison ====================
+    let comparisonJobId = null;
+
+    async function runComparison() {
+      const airfoil = document.getElementById('model-airfoil').value;
+      const aoa_deg = parseFloat(document.getElementById('model-aoa').value);
+      const re = parseFloat(document.getElementById('model-re').value);
+
+      if (!airfoil) {
+        alert('请选择翼型');
+        return;
+      }
+
+      const btn = document.getElementById('model-compareBtn');
+      btn.disabled = true;
+      btn.textContent = 'Comparing...';
+      document.getElementById('model-statusBar').textContent = 'Running all models for comparison...';
+      document.getElementById('model-statusBar').className = 'status-bar status-running';
+
+      try {
+        const res = await fetch('/api/compare', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            airfoil,
+            aoa_deg,
+            re,
+            ma: 0.5,
+            models: ['panel', 'xfoil', 'neural'],
+            include_cfd: true
+          })
+        });
+        const data = await res.json();
+
+        if (data.job_id) {
+          comparisonJobId = data.job_id;
+          pollComparisonStatus();
+        } else {
+          throw new Error(data.detail || 'Failed to submit');
+        }
+      } catch (e) {
+        document.getElementById('model-statusBar').textContent = 'Error: ' + e.message;
+        document.getElementById('model-statusBar').className = 'status-bar status-error';
+        btn.disabled = false;
+        btn.textContent = 'Compare All Models';
+      }
+    }
+
+    async function pollComparisonStatus() {
+      if (!comparisonJobId) return;
+
+      try {
+        const res = await fetch(`/api/jobs/${comparisonJobId}`);
+        const job = await res.json();
+
+        if (job.status === 'completed') {
+          document.getElementById('model-statusBar').textContent = 'Comparison completed!';
+          document.getElementById('model-statusBar').className = 'status-bar status-success';
+          showComparisonResults(job.results);
+          resetCompareButton();
+        } else if (job.status === 'failed') {
+          document.getElementById('model-statusBar').textContent = 'Error: ' + job.message;
+          document.getElementById('model-statusBar').className = 'status-bar status-error';
+          resetCompareButton();
+        } else {
+          document.getElementById('model-statusBar').textContent = job.message || 'Running...';
+          setTimeout(pollComparisonStatus, 1000);
+        }
+      } catch (e) {
+        document.getElementById('model-statusBar').textContent = 'Poll error: ' + e.message;
+        setTimeout(pollComparisonStatus, 2000);
+      }
+    }
+
+    function resetCompareButton() {
+      const btn = document.getElementById('model-compareBtn');
+      btn.disabled = false;
+      btn.textContent = 'Compare All Models';
+    }
+
+    function showComparisonResults(results) {
+      document.getElementById('model-resultsPlaceholder').style.display = 'none';
+      document.getElementById('model-resultsSection').style.display = 'block';
+
+      // Build comparison stats
+      let statsHtml = '';
+      const models = results.models || {};
+
+      for (const [name, data] of Object.entries(models)) {
+        const cl = data.cl?.toFixed(3) || 'N/A';
+        const cd = data.cd?.toFixed(5) || 'N/A';
+        const status = data.converged ? '✓' : '✗';
+        statsHtml += `
+          <div class="stat-box">
+            <div class="value">${cl}</div>
+            <div class="label">${name.toUpperCase()} Cl</div>
+          </div>
+        `;
+      }
+      document.getElementById('model-resultStats').innerHTML = statsHtml;
+
+      // Build detailed comparison table
+      let tableHtml = '<table class="compare-table"><thead><tr><th>Model</th><th>Cl</th><th>Cd</th><th>Status</th></tr></thead><tbody>';
+      for (const [name, data] of Object.entries(models)) {
+        tableHtml += `<tr>
+          <td>${name.toUpperCase()}</td>
+          <td>${data.cl?.toFixed(4) || 'N/A'}</td>
+          <td>${data.cd?.toFixed(5) || 'N/A'}</td>
+          <td>${data.converged ? '✓ Converged' : '✗ Failed'}</td>
+        </tr>`;
+      }
+      if (results.cfd) {
+        tableHtml += `<tr><td>CFD (ref)</td><td colspan="3">${results.cfd.condition}</td></tr>`;
+      }
+      tableHtml += '</tbody></table>';
+      document.getElementById('model-compareStats').innerHTML = tableHtml;
+
+      // Load comparison image
+      const ts = Date.now();
+      document.getElementById('model-compareImage').src = results.image_url + `?t=${ts}`;
+
+      // Switch to comparison tab
+      document.querySelectorAll('#page-model .tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('#page-model .tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('#page-model .tab')[2].classList.add('active');
+      document.getElementById('model-tab-compare').classList.add('active');
+    }
+
+    // ==================== Data Assimilation Page ====================
+    let daJobId = null;
+    let daResultsData = {};  // Cache for DA results database
+
+    // Sub-page navigation
+    function showDASubPage(name) {
+      document.querySelectorAll('.da-subpage').forEach(p => {
+        p.classList.remove('active');
+        p.style.display = 'none';
+      });
+      document.querySelectorAll('#page-assimilation .sub-nav button').forEach(b =>
+        b.classList.remove('active'));
+      document.getElementById('da-subpage-' + name).classList.add('active');
+      document.getElementById('da-subpage-' + name).style.display = 'block';
+      event.target.classList.add('active');
+
+      if (name === 'browse') {
+        loadDAResultsDatabase();
+      }
+    }
+
+    // Toggle observation params visibility
+    function toggleObsParams() {
+      const source = document.getElementById('da-obs-source').value;
+      const syntheticParams = document.getElementById('da-synthetic-params');
+      syntheticParams.style.display = (source === 'synthetic') ? 'block' : 'none';
+
+      const hint = document.getElementById('da-obs-hint');
+      hint.textContent = source === 'synthetic'
+        ? '合成模式使用 CFD 作为真值'
+        : 'Uses available experimental data';
+    }
+
+    async function runAssimilation() {
+      const airfoil = document.getElementById('da-airfoil').value;
+      const algorithm = document.getElementById('da-algorithm').value;
+      const obs_source = document.getElementById('da-obs-source').value;
+      const background = document.getElementById('da-background').value;
+      const ensemble_size = parseInt(document.getElementById('da-ensemble').value);
+
+      // New parameters
+      const obs_strategy = document.getElementById('da-obs-strategy').value;
+      const obs_fraction = parseFloat(document.getElementById('da-obs-fraction').value);
+      const obs_error = parseFloat(document.getElementById('da-obs-error').value);
+      const sigma_b = parseFloat(document.getElementById('da-sigma-b').value);
+      const localization_radius = parseFloat(document.getElementById('da-localization').value);
+
+      // Smoothing parameters - 结合仿真连续性和观测准确性
+      const smooth_sigma = parseFloat(document.getElementById('da-smooth-sigma').value);
+      const smooth_blend = parseFloat(document.getElementById('da-smooth-blend').value);
+      const length_scale = parseFloat(document.getElementById('da-length-scale').value);
+
+      if (!airfoil) {
+        alert('请选择翼型');
+        return;
+      }
+
+      const btn = document.getElementById('da-runBtn');
+      btn.disabled = true;
+      btn.textContent = '运行中...';
+
+      document.getElementById('da-progressBar').style.display = 'block';
+      document.getElementById('da-progressFill').style.width = '10%';
+      document.getElementById('da-statusBar').textContent = `Submitting ${algorithm.toUpperCase()} assimilation...`;
+      document.getElementById('da-statusBar').className = 'status-bar status-running';
+
+      try {
+        const payload = {
+          airfoil, algorithm, obs_source, background, ensemble_size,
+          obs_strategy, obs_fraction, obs_error,
+          sigma_b, sigma_o: obs_error,
+          localization_radius,
+          // Smoothing parameters
+          smooth_sigma, smooth_blend, length_scale,
+          correlated_perturbations: true
+        };
+
+        const res = await fetch('/api/assimilate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (data.job_id) {
+          daJobId = data.job_id;
+          pollDAStatus();
+        } else {
+          throw new Error(data.detail || 'Failed to submit');
+        }
+      } catch (e) {
+        document.getElementById('da-statusBar').textContent = 'Error: ' + e.message;
+        document.getElementById('da-statusBar').className = 'status-bar status-error';
+        resetDAButton();
+      }
+    }
+
+    async function pollDAStatus() {
+      if (!daJobId) return;
+
+      try {
+        const res = await fetch(`/api/jobs/${daJobId}`);
+        const job = await res.json();
+
+        const progressMap = {
+          'queued': 10, 'running': 50, 'completed': 100, 'failed': 100
+        };
+        document.getElementById('da-progressFill').style.width = (progressMap[job.status] || 30) + '%';
+
+        if (job.status === 'completed') {
+          document.getElementById('da-statusBar').textContent = 'Assimilation completed!';
+          document.getElementById('da-statusBar').className = 'status-bar status-success';
+          showDAResults(job.results);
+          resetDAButton();
+        } else if (job.status === 'failed') {
+          document.getElementById('da-statusBar').textContent = 'Error: ' + job.message;
+          document.getElementById('da-statusBar').className = 'status-bar status-error';
+          resetDAButton();
+        } else {
+          document.getElementById('da-statusBar').textContent = job.message || `Status: ${job.status}`;
+          setTimeout(pollDAStatus, 1000);
+        }
+      } catch (e) {
+        document.getElementById('da-statusBar').textContent = 'Error: ' + e.message;
+        document.getElementById('da-statusBar').className = 'status-bar status-error';
+        resetDAButton();
+      }
+    }
+
+    function resetDAButton() {
+      const btn = document.getElementById('da-runBtn');
+      btn.disabled = false;
+      btn.textContent = 'Run Assimilation';
+      document.getElementById('da-progressBar').style.display = 'none';
+    }
+
+    function showDAResults(results) {
+      document.getElementById('da-resultsPlaceholder').style.display = 'none';
+      document.getElementById('da-resultsSection').classList.add('visible');
+
+      // Show condition panel
+      const params = results.params || {};
+      document.getElementById('da-cond-algorithm').textContent = results.algorithm?.toUpperCase() || '-';
+      document.getElementById('da-cond-strategy').textContent = params.obs_strategy || '-';
+      document.getElementById('da-cond-fraction').textContent = params.obs_fraction ? (params.obs_fraction * 100).toFixed(0) + '%' : '-';
+      document.getElementById('da-cond-sigma').textContent = `${params.sigma_b || '-'} / ${params.sigma_o || '-'}`;
+      // Smoothing info
+      const smoothInfo = params.smooth_sigma > 0
+        ? `σ=${params.smooth_sigma}, blend=${params.smooth_blend}`
+        : 'Disabled';
+      document.getElementById('da-cond-smooth').textContent = smoothInfo;
+
+      // Update 6 stat boxes
+      document.getElementById('da-stat-rmse-bg').textContent = results.rmse_background?.toFixed(4) || '-';
+      document.getElementById('da-stat-rmse-ana').textContent = results.rmse_analysis?.toFixed(4) || '-';
+      document.getElementById('da-stat-improve').textContent = (results.improvement?.toFixed(1) || '0') + '%';
+      document.getElementById('da-stat-corr').textContent = results.correlation_ana?.toFixed(3) || '-';
+      document.getElementById('da-stat-nobs').textContent = results.n_observations || '-';
+      document.getElementById('da-stat-increment').textContent = results.mean_increment?.toFixed(4) || '-';
+
+      const ts = Date.now();
+      if (results.airfoil && results.condition_id) {
+        document.getElementById('da-analysisImage').src = `/api/assimilations/${results.airfoil}/${results.condition_id}/images/cp_distribution.png?t=${ts}`;
+        document.getElementById('da-incrementImage').src = `/api/assimilations/${results.airfoil}/${results.condition_id}/images/increment.png?t=${ts}`;
+        document.getElementById('da-comparisonImage').src = `/api/assimilations/${results.airfoil}/${results.condition_id}/images/comparison.png?t=${ts}`;
+        document.getElementById('da-downloadLink').href = `/api/assimilations/${results.airfoil}/${results.condition_id}/cp`;
+      }
+    }
+
+    function showDATab(name) {
+      document.querySelectorAll('#da-subpage-run .tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('#da-subpage-run .tab-content').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('da-tab-' + name).classList.add('active');
+    }
+
+    // ==================== DA Browse Functions ====================
+    async function loadDAResultsDatabase() {
+      try {
+        document.getElementById('da-browse-statusBar').textContent = 'Loading...';
+        document.getElementById('da-browse-statusBar').className = 'status-bar status-running';
+
+        const res = await fetch('/api/assimilations');
+        const data = await res.json();
+        daResultsData = data.airfoils || {};
+
+        const select = document.getElementById('da-browse-airfoil');
+        select.innerHTML = '<option value="">-- 选择翼型 --</option>';
+        Object.keys(daResultsData).sort().forEach(af => {
+          const opt = document.createElement('option');
+          opt.value = af;
+          opt.textContent = `${af.toUpperCase()} (${daResultsData[af].length} results)`;
+          select.appendChild(opt);
+        });
+
+        document.getElementById('da-browse-statusBar').textContent =
+          `Loaded: ${Object.keys(daResultsData).length} airfoils`;
+        document.getElementById('da-browse-statusBar').className = 'status-bar status-idle';
+      } catch (e) {
+        console.error('Failed to load DA results:', e);
+        document.getElementById('da-browse-statusBar').textContent = 'Error loading results';
+        document.getElementById('da-browse-statusBar').className = 'status-bar status-error';
+      }
+    }
+
+    function loadDAConditions() {
+      const airfoil = document.getElementById('da-browse-airfoil').value;
+      const select = document.getElementById('da-browse-condition');
+
+      // Reset result display
+      document.getElementById('da-browse-placeholder').style.display = 'block';
+      document.getElementById('da-browse-resultsSection').style.display = 'none';
+
+      if (!airfoil || !daResultsData[airfoil]) {
+        select.innerHTML = '<option value="">-- Select airfoil first --</option>';
+        return;
+      }
+
+      select.innerHTML = '<option value="">-- Select condition --</option>';
+      daResultsData[airfoil].forEach(cond => {
+        const opt = document.createElement('option');
+        opt.value = cond.condition_id;
+        const parts = cond.condition_id.split('_');
+        const algo = parts[parts.length - 1].toUpperCase();
+        opt.textContent = `${algo}: ${cond.condition_id}`;
+        select.appendChild(opt);
+      });
+    }
+
+    function showDABrowseResult() {
+      const airfoil = document.getElementById('da-browse-airfoil').value;
+      const condition = document.getElementById('da-browse-condition').value;
+      if (!airfoil || !condition) return;
+
+      document.getElementById('da-browse-placeholder').style.display = 'none';
+      document.getElementById('da-browse-resultsSection').style.display = 'block';
+
+      const condData = daResultsData[airfoil].find(c => c.condition_id === condition);
+      const parts = condition.split('_');
+      const algo = parts[parts.length - 1];
+
+      document.getElementById('da-browse-conditionPanel').innerHTML = `
+        <div class="condition-grid">
+          <div class="condition-item">
+            <span class="key">算法</span>
+            <span class="val">${algo.toUpperCase()}</span>
+          </div>
+          <div class="condition-item">
+            <span class="key">Points</span>
+            <span class="val">${condData?.n_points || '?'}</span>
+          </div>
+          <div class="condition-item">
+            <span class="key">Cp Min</span>
+            <span class="val">${condData?.cp_min?.toFixed(2) || '?'}</span>
+          </div>
+          <div class="condition-item">
+            <span class="key">Cp Max</span>
+            <span class="val">${condData?.cp_max?.toFixed(2) || '?'}</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('da-browse-stats').innerHTML = '';
+
+      const ts = Date.now();
+      document.getElementById('da-browse-analysisImage').src =
+        `/api/assimilations/${airfoil}/${condition}/images/cp_distribution.png?t=${ts}`;
+      document.getElementById('da-browse-incrementImage').src =
+        `/api/assimilations/${airfoil}/${condition}/images/increment.png?t=${ts}`;
+      document.getElementById('da-browse-comparisonImage').src =
+        `/api/assimilations/${airfoil}/${condition}/images/comparison.png?t=${ts}`;
+      document.getElementById('da-browse-downloadLink').href =
+        `/api/assimilations/${airfoil}/${condition}/cp`;
+    }
+
+    function showDABrowseTab(name) {
+      document.querySelectorAll('#da-subpage-browse .tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('#da-subpage-browse .tab-content').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('da-browse-tab-' + name).classList.add('active');
+    }
+
+    // ==================== DA Event Listeners ====================
+    function initDAEventListeners() {
+      // Observation source toggle
+      document.getElementById('da-obs-source').addEventListener('change', toggleObsParams);
+
+      // Algorithm toggle for LETKF params
+      document.getElementById('da-algorithm').addEventListener('change', function() {
+        const isLETKF = this.value === 'letkf';
+        document.getElementById('da-letkf-params').style.display = isLETKF ? 'block' : 'none';
+      });
+
+      // Slider value displays
+      const sliders = [
+        { id: 'da-obs-fraction', valId: 'da-obs-fraction-val', format: v => (v * 100).toFixed(0) + '%' },
+        { id: 'da-obs-error', valId: 'da-obs-error-val', format: v => v },
+        { id: 'da-sigma-b', valId: 'da-sigma-b-val', format: v => parseFloat(v).toFixed(2) },
+        { id: 'da-localization', valId: 'da-localization-val', format: v => parseFloat(v).toFixed(2) },
+        // Smoothing sliders
+        { id: 'da-smooth-sigma', valId: 'da-smooth-sigma-val', format: v => parseFloat(v).toFixed(1) },
+        { id: 'da-smooth-blend', valId: 'da-smooth-blend-val', format: v => parseFloat(v).toFixed(2) },
+        { id: 'da-length-scale', valId: 'da-length-scale-val', format: v => parseFloat(v).toFixed(2) },
+      ];
+
+      sliders.forEach(s => {
+        const el = document.getElementById(s.id);
+        const valEl = document.getElementById(s.valId);
+        if (el && valEl) {
+          el.addEventListener('input', () => {
+            valEl.textContent = s.format(el.value);
+          });
+        }
+      });
+
+      // Browse selectors
+      document.getElementById('da-browse-airfoil').addEventListener('change', loadDAConditions);
+      document.getElementById('da-browse-condition').addEventListener('change', showDABrowseResult);
+    }
+
+    // ==================== Initialize ====================
+    loadAirfoils();
+    initDAEventListeners();
+  </script>
+</body>
+</html>
